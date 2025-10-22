@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chat MVP</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div class="auth" id="auth">
+        <h2>Welcome</h2>
+        <input id="reg-username" placeholder="Username" />
+        <input id="reg-display" placeholder="Display name" />
+        <input id="reg-password" placeholder="Password" type="password" />
+        <button id="register-btn">Register</button>
+        <hr />
+        <input id="login-username" placeholder="Username" />
+        <input id="login-password" placeholder="Password" type="password" />
+        <button id="login-btn">Login</button>
+        <div id="auth-error" class="error"></div>
+      </div>
+
+      <div class="chat" id="chat" style="display:none">
+        <div class="sidebar">
+          <div class="me" id="me"></div>
+          <button id="new-dm">New DM</button>
+          <div id="users"></div>
+          <h3>Conversations</h3>
+          <div id="conversations"></div>
+        </div>
+        <div class="thread">
+          <div id="thread-header"></div>
+          <div id="messages" class="messages"></div>
+          <div class="composer">
+            <input id="message-input" placeholder="Type a message..." />
+            <input id="file-input" type="file" />
+            <button id="send-btn">Send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="/static/app.js"></script>
+  </body>
+</html>
