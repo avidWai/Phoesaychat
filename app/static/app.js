@@ -4,6 +4,7 @@ const state = {
   conversations: [],
   activeConversationId: null,
   ws: null,
+  settings: { theme: 'light', language: 'en', notifications_enabled: true },
 };
 
 function qs(sel) { return document.querySelector(sel); }
@@ -27,6 +28,19 @@ async function api(path, opts = {}) {
 
 function showAuth() { qs('#auth').style.display = ''; qs('#chat').style.display = 'none'; }
 function showChat() { qs('#auth').style.display = 'none'; qs('#chat').style.display = ''; }
+
+function showPanel(panelId) {
+  qs('#chat').style.display = 'none';
+  qs('#panel-profile').style.display = 'none';
+  qs('#panel-settings').style.display = 'none';
+  qs(panelId).style.display = '';
+}
+
+function backToChat() {
+  qs('#panel-profile').style.display = 'none';
+  qs('#panel-settings').style.display = 'none';
+  showChat();
+}
 
 async function register() {
   const username = qs('#reg-username').value.trim();
@@ -61,6 +75,8 @@ async function bootstrap() {
   showChat();
   state.me = await api('/me');
   qs('#me').textContent = `${state.me.display_name} (@${state.me.username})`;
+  await loadProfileIntoForm();
+  await loadSettingsIntoForm();
   await refreshUsers();
   await refreshConversations();
 }
@@ -144,3 +160,69 @@ qs('#register-btn').onclick = register;
 qs('#login-btn').onclick = login;
 qs('#send-btn').onclick = sendMessage;
 qs('#new-dm').onclick = async () => { await refreshUsers(); alert('Click a user to start a DM'); };
+
+// Profile & Settings UI
+qs('#nav-profile').onclick = async () => { await loadProfileIntoForm(); showPanel('#panel-profile'); };
+qs('#nav-settings').onclick = async () => { await loadSettingsIntoForm(); showPanel('#panel-settings'); };
+qs('#back-to-chat-1').onclick = backToChat;
+qs('#back-to-chat-2').onclick = backToChat;
+qs('#save-profile').onclick = saveProfile;
+qs('#save-settings').onclick = saveSettings;
+
+async function loadProfileIntoForm() {
+  try {
+    const p = await api('/me/profile');
+    qs('#prof-display').value = p.display_name || '';
+    qs('#prof-bio').value = p.bio || '';
+    qs('#prof-avatar').value = p.avatar_url || '';
+    qs('#profile-error').textContent = '';
+  } catch (e) {
+    qs('#profile-error').textContent = e.message;
+  }
+}
+
+async function saveProfile() {
+  const display_name = qs('#prof-display').value.trim();
+  const bio = qs('#prof-bio').value.trim();
+  const avatar_url = qs('#prof-avatar').value.trim();
+  try {
+    const p = await api('/me/profile', { method: 'PUT', body: JSON.stringify({ display_name, bio, avatar_url }) });
+    state.me.display_name = p.display_name;
+    qs('#me').textContent = `${state.me.display_name} (@${state.me.username})`;
+    qs('#profile-error').textContent = 'Saved';
+  } catch (e) {
+    qs('#profile-error').textContent = e.message;
+  }
+}
+
+async function loadSettingsIntoForm() {
+  try {
+    const s = await api('/me/settings');
+    state.settings = s;
+    qs('#set-theme').value = s.theme || 'light';
+    qs('#set-language').value = s.language || 'en';
+    qs('#set-notifs').value = String(!!s.notifications_enabled);
+    applyTheme(s.theme);
+    qs('#settings-error').textContent = '';
+  } catch (e) {
+    qs('#settings-error').textContent = e.message;
+  }
+}
+
+async function saveSettings() {
+  const theme = qs('#set-theme').value;
+  const language = qs('#set-language').value.trim() || 'en';
+  const notifications_enabled = qs('#set-notifs').value === 'true';
+  try {
+    const s = await api('/me/settings', { method: 'PUT', body: JSON.stringify({ theme, language, notifications_enabled }) });
+    state.settings = s;
+    applyTheme(s.theme);
+    qs('#settings-error').textContent = 'Saved';
+  } catch (e) {
+    qs('#settings-error').textContent = e.message;
+  }
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+}
