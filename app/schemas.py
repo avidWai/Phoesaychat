@@ -21,6 +21,9 @@ class UserOut(BaseModel):
     id: int
     username: str
     display_name: str
+    avatar_url: str | None = None
+    status_text: str | None = None
+    last_seen: datetime | None = None
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -33,6 +36,8 @@ class ConversationOut(BaseModel):
     id: int
     name: Optional[str]
     is_group: bool
+    unread_count: int = 0
+    is_pinned: bool = False
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -48,4 +53,39 @@ class MessageOut(BaseModel):
     content: Optional[str]
     media_url: Optional[str]
     created_at: datetime
+    edited_at: datetime | None = None
+    deleted: bool = False
+    reactions: list["ReactionOut"] = []
     model_config = ConfigDict(from_attributes=True)
+
+
+class PresenceOut(BaseModel):
+    user_id: int
+    online: bool
+    last_seen: datetime | None = None
+
+
+class ReactionIn(BaseModel):
+    emoji: str
+
+
+class ReactionOut(BaseModel):
+    emoji: str
+    user_id: int
+
+
+class SearchResults(BaseModel):
+    messages: list[MessageOut]
+
+
+class ProfileUpdate(BaseModel):
+    status_text: str | None = None
+    avatar_url: str | None = None
+
+
+class PinUpdate(BaseModel):
+    pinned: bool
+
+
+class MessageEdit(BaseModel):
+    content: str
