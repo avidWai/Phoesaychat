@@ -25,8 +25,20 @@ from sqlalchemy.orm import Session
 
 from .database import Base, engine, get_db
 from .auth import create_access_token, get_current_user, get_password_hash, verify_password, decode_access_token
-from .models import Conversation, ConversationMember, Message, User
-from .schemas import ConversationCreate, ConversationOut, MessageCreate, MessageOut, Token, UserCreate, UserOut
+from .models import Conversation, ConversationMember, Message, User, UserProfile, UserSettings
+from .schemas import (
+    ConversationCreate,
+    ConversationOut,
+    MessageCreate,
+    MessageOut,
+    Token,
+    UserCreate,
+    UserOut,
+    ProfileOut,
+    ProfileUpdate,
+    SettingsOut,
+    SettingsUpdate,
+)
 
 
 app = FastAPI(title="Viber-like Chat MVP")
@@ -68,6 +80,10 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)) -> UserOut:
     db.add(user)
     db.commit()
     db.refresh(user)
+    # Initialize profile and settings
+    db.add(UserProfile(user_id=user.id))
+    db.add(UserSettings(user_id=user.id))
+    db.commit()
     return user
 
 
@@ -83,6 +99,75 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
 @app.get("/me", response_model=UserOut)
 def me(current_user: User = Depends(get_current_user)) -> UserOut:
     return current_user
+
+
+# Profile endpoints
+@app.get("/me/profile", response_model=ProfileOut)
+def get_profile(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> ProfileOut:
+    # Ensure profile exists (migration-lite for existing users)
+    profile = db.query(UserProfile).filter(UserProfile.user_id == current_user.id).first()
+    if profile is None:
+        profile = UserProfile(user_id=current_user.id)
+        db.add(profile)
+        db.commit()
+        db.refresh(profile)
+    return ProfileOut(display_name=current_user.display_name, bio=profile.bio, avatar_url=profile.avatar_url)
+
+
+@app.put("/me/profile", response_model=ProfileOut)
+def update_profile(payload: ProfileUpdate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> ProfileOut:
+    profile = db.query(UserProfile).filter(UserProfile.user_id == current_user.id).first()
+    if profile is None:
+        profile = UserProfile(user_id=current_user.id)
+        db.add(profile)
+        db.flush()
+
+    if payload.display_name is not None:
+        current_user.display_name = payload.display_name
+    if payload.bio is not None:
+        profile.bio = payload.bio
+    if payload.avatar_url is not None:
+        profile.avatar_url = payload.avatar_url
+
+    db.add(current_user)
+    db.add(profile)
+    db.commit()
+    db.refresh(current_user)
+    db.refresh(profile)
+    return ProfileOut(display_name=current_user.display_name, bio=profile.bio, avatar_url=profile.avatar_url)
+
+
+# Settings endpoints
+@app.get("/me/settings", response_model=SettingsOut)
+def get_settings(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> SettingsOut:
+    settings = db.query(UserSettings).filter(UserSettings.user_id == current_user.id).first()
+    if settings is None:
+        settings = UserSettings(user_id=current_user.id)
+        db.add(settings)
+        db.commit()
+        db.refresh(settings)
+    return settings
+
+
+@app.put("/me/settings", response_model=SettingsOut)
+def update_settings(payload: SettingsUpdate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> SettingsOut:
+    settings = db.query(UserSettings).filter(UserSettings.user_id == current_user.id).first()
+    if settings is None:
+        settings = UserSettings(user_id=current_user.id)
+        db.add(settings)
+        db.flush()
+
+    if payload.theme is not None:
+        settings.theme = payload.theme
+    if payload.language is not None:
+        settings.language = payload.language
+    if payload.notifications_enabled is not None:
+        settings.notifications_enabled = payload.notifications_enabled
+
+    db.add(settings)
+    db.commit()
+    db.refresh(settings)
+    return settings
 
 
 @app.get("/users", response_model=List[UserOut])

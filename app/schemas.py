@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Optional, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -49,3 +49,28 @@ class MessageOut(BaseModel):
     media_url: Optional[str]
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
+
+
+class ProfileOut(BaseModel):
+    display_name: str
+    bio: Optional[str] = None
+    avatar_url: Optional[str] = None
+
+
+class ProfileUpdate(BaseModel):
+    display_name: Optional[str] = None
+    bio: Optional[str] = None
+    avatar_url: Optional[str] = None
+
+
+class SettingsOut(BaseModel):
+    theme: Literal["light", "dark"]
+    language: str
+    notifications_enabled: bool
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SettingsUpdate(BaseModel):
+    theme: Optional[Literal["light", "dark"]] = None
+    language: Optional[str] = None
+    notifications_enabled: Optional[bool] = None
